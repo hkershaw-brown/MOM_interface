@@ -400,9 +400,28 @@ def prechecks(case, inst_suffixes):
             )
         
     # check if the restart file is present in rundir
+    #if run_type in ["branch", "hybrid"] and not continue_run and not get_refcase:
+    #    restart_file = os.path.join(rundir, f'./{run_refcase}.mom6.r.{run_refdate}-{run_reftod}.nc')
+    #    assert os.path.exists(restart_file), f"Missing restart file {run_refcase}.mom6.r.{run_refdate}-{run_reftod}.nc in rundir."
     if run_type in ["branch", "hybrid"] and not continue_run and not get_refcase:
-        restart_file = os.path.join(rundir, f'./{run_refcase}.mom6.r.{run_refdate}-{run_reftod}.nc')
-        assert os.path.exists(restart_file), f"Missing restart file {run_refcase}.mom6.r.{run_refdate}-{run_reftod}.nc in rundir."
+        missing_files = []
+        for inst_suffix in inst_suffixes:
+            # For single instance, inst_suffix is "", so this works for both cases
+            if inst_suffix == "":
+                restart_file = os.path.join(
+                    rundir,
+                    f"{run_refcase}.mom6.r.{run_refdate}-{run_reftod}.nc"
+                )
+            else:
+                restart_file = os.path.join(
+                    rundir,
+                    f"{run_refcase}.mom6.r.{run_refdate}-{run_reftod}.{inst_suffix}.nc"
+                )
+            if not os.path.exists(restart_file):
+                missing_files.append(os.path.basename(restart_file))
+        assert not missing_files, (
+            "Missing restart file(s) in rundir: " + ", ".join(missing_files)
+        )
 
 def postchecks(case,  MOM_input_final):
     """Performs checks after input files are generated. To be called within prep_input() as a final step."""
